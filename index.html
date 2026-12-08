@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether Engine Studio — Living AI Worlds in Unreal Engine 5</title>
+  <meta name="description" content="Aether Engine Studio by Jesse Chetty (@JellybeanJCC). Living 3D worlds powered by an AI Game Master (Atlas), autonomous AI companions, and real-time voice control in Unreal Engine 5." />
+  <link rel="icon" type="image/png" href="aether-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070A0F;
+      --bg-card: rgba(15, 22, 34, 0.72);
+      --border: rgba(56, 189, 248, 0.18);
+      --border-gold: rgba(245, 158, 11, 0.28);
+      --cyan: #38BDF8;
+      --gold: #F59E0B;
+      --crimson: #EF4444;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    canvas#snow {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(60% 45% at 50% 0%, rgba(56, 189, 248, 0.14), transparent 70%),
+        radial-gradient(40% 35% at 85% 30%, rgba(245, 158, 11, 0.08), transparent 70%),
+        radial-gradient(45% 40% at 15% 80%, rgba(239, 68, 68, 0.07), transparent 70%);
+    }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 10, 15, 0.78);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 1.05rem;
+    }
+    .brand img { width: 30px; height: 30px; object-fit: contain; }
+    .nav-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--cyan); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), #0284C7);
+      color: #04101B;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.32);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold), #D97706);
+      color: #1A0F02;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.25);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+    .hero {
+      padding: 96px 0 72px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 24px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+    h1 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.4rem, 5.5vw, 4.3rem);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      margin-bottom: 20px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #BAE6FD 70%, #38BDF8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      max-width: 680px;
+      margin: 0 auto 34px;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+    }
+    .cta-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .stat {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 18px;
+      backdrop-filter: blur(10px);
+    }
+    .stat strong {
+      display: block;
+      font-family: 'Cinzel', serif;
+      font-size: 1.55rem;
+      color: var(--text);
+    }
+    .stat span { font-size: 0.82rem; color: var(--muted); }
+    section { padding: 68px 0; }
+    .sec-head { margin-bottom: 34px; }
+    .sec-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      margin-bottom: 8px;
+      display: block;
+    }
+    h2 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+      letter-spacing: 0.02em;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(56, 189, 248, 0.45); transform: translateY(-3px); }
+    .card.gold { border-color: var(--border-gold); }
+    .card.crimson { border-color: rgba(239, 68, 68, 0.3); }
+    .card-icon {
+      font-size: 1.6rem;
+      margin-bottom: 12px;
+      display: inline-block;
+    }
+    .card h3 {
+      font-size: 1.12rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .card p { font-size: 0.93rem; color: var(--muted); }
+    .timeline {
+      display: grid;
+      gap: 14px;
+    }
+    .day-row {
+      display: grid;
+      grid-template-columns: 92px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 18px 22px;
+    }
+    .day-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 0.82rem;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .day-badge.upcoming {
+      color: var(--gold);
+      background: rgba(245, 158, 11, 0.12);
+      border-color: var(--border-gold);
+    }
+    .day-row h4 { font-size: 1rem; margin-bottom: 3px; }
+    .day-row p { font-size: 0.88rem; color: var(--muted); }
+    .day-link {
+      color: var(--cyan);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .day-link:hover { text-decoration: underline; }
+    .founder-box {
+      background: linear-gradient(135deg, rgba(15, 22, 34, 0.9), rgba(245, 158, 11, 0.08));
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .founder-box h2 { margin-bottom: 12px; }
+    .founder-box p { color: var(--muted); margin-bottom: 18px; font-size: 0.96rem; }
+    .social-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 34px 0 48px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    @media (max-width: 760px) {
+      .nav-links { display: none; }
+      .day-row { grid-template-columns: 1fr; gap: 10px; }
+      .founder-box { grid-template-columns: 1fr; padding: 26px; }
+      .social-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <div class="ambient-glow"></div>
+
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <img src="aether-icon.png" alt="Aether Engine" onerror="this.style.display='none'" />
+        AETHER ENGINE
+      </a>
+      <div class="nav-links">
+        <a href="#features">Systems</a>
+        <a href="#sprint">7-Day Build</a>
+        <a href="#founder">100 Dreams</a>
+        <a href="https://aether-ai-engine.netlify.app/" target="_blank" rel="noopener">Live Demo</a>
+      </div>
+      <a class="btn btn-primary" style="padding:8px 16px;font-size:0.86rem;" href="https://aether-ai-engine.netlify.app/" target="_blank" rel="noopener">Play Aether Demo →</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="pill"><span class="dot"></span> BUILDING IN PUBLIC · HELPBnk #100DREAMS</div>
+      <h1>Living 3D Worlds<br />Directed by AI</h1>
+      <p>
+        Aether Engine fuses a live AI Game Master (<strong>Atlas</strong>) into <strong>Unreal Engine 5</strong> — creating worlds with zero pre-written scripts that hear your real voice, remember your choices, and fight back.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://aether-ai-engine.netlify.app/" target="_blank" rel="noopener">🎮 Play Live Tabletop Demo</a>
+        <a class="btn btn-gold" href="https://helpbnk.com/timeline/11b01b8e-067e-4359-901d-98e3fc72d130" target="_blank" rel="noopener">🏆 Support Our #100Dreams Pitch</a>
+        <a class="btn btn-ghost" href="https://jessechetty-my-portfolio.netlify.app/" target="_blank" rel="noopener">🌊 3D Ocean Portfolio</a>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <strong>UE 5.8 C++</strong>
+          <span>Custom AI &amp; Combat Engine</span>
+        </div>
+        <div class="stat">
+          <strong>0 Scripts</strong>
+          <span>100% Live AI Dialogue &amp; World</span>
+        </div>
+        <div class="stat">
+          <strong>Voice Control</strong>
+          <span>Speak Directly to Atlas &amp; Kael</span>
+        </div>
+        <div class="stat">
+          <strong>7 Days</strong>
+          <span>Solo Build Sprint from South Africa</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="sec-head">
+        <span class="sec-tag">Inside Aether Engine</span>
+        <h2>No Fixed Storyline. No Scripted NPCs.</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <span class="card-icon">🌌</span>
+          <h3>Atlas — The AI Game Master</h3>
+          <p>Atlas watches the campfire, weather, terrain, and combat in real time — reshaping the sky into a Blood Moon or Blizzard, raising mountains out of the ground, and speaking in a booming divine voice.</p>
+        </div>
+        <div class="card gold">
+          <span class="card-icon">🔥</span>
+          <h3>Kael — Autonomous AI Teammate</h3>
+          <p>Zero written dialogue. Kael remembers how you treat him, proactively relights your campfire so you can heal, dodges boss slams, flanks enemies, and answers you in his own voice.</p>
+        </div>
+        <div class="card crimson">
+          <span class="card-icon">⚔️</span>
+          <h3>Souls-Like Boss Combat</h3>
+          <p>Moonlit 10-monolith arena, greatsword combos, Bloodborne-style lightning quickstep, Storm Fury ult, and a 12-foot immovable Titan boss (Rampage) with flying boulders and Phase 2 Enrage.</p>
+        </div>
+        <div class="card">
+          <span class="card-icon">🎙️</span>
+          <h3>Live Microphone Voice Control</h3>
+          <p>Ditch the keyboard mid-fight. Hold push-to-talk and speak naturally — commands automatically route to Atlas (world powers) or Kael (tactical companion orders) in real time.</p>
+        </div>
+        <div class="card gold">
+          <span class="card-icon">⛰️</span>
+          <h3>Living Terrain &amp; Climbing</h3>
+          <p>Procedural snow-covered ridges that physically surge upward on Atlas's command while lifting entire spruce forests smoothly — paired with custom 8-way mountain climbing.</p>
+        </div>
+        <div class="card">
+          <span class="card-icon">🎲</span>
+          <h3>Playable Web Tabletop Engine</h3>
+          <p>Try the core Aether AI Game Master engine right now in your browser — 1-click live demo with zero sign-up required.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sprint">
+      <div class="sec-head">
+        <span class="sec-tag">Build in Public</span>
+        <h2>The 7-Day #100Dreams Sprint</h2>
+      </div>
+      <div class="timeline">
+        <div class="day-row">
+          <span class="day-badge">DAY 1</span>
+          <div>
+            <h4>The Moonlit Snow World &amp; Campfire</h4>
+            <p>Procedural snowy ridges, spruce forest, interactive campfire lighting, and the first HUD foundation in Unreal Engine 5.8.</p>
+          </div>
+          <a class="day-link" href="https://youtube.com/shorts/9-VNhbP7puw" target="_blank" rel="noopener">Watch →</a>
+        </div>
+        <div class="day-row">
+          <span class="day-badge">DAY 2</span>
+          <div>
+            <h4>Atlas Awakens — Live World Powers &amp; Climbing</h4>
+            <p>Blood Moon, Blizzard, real-time animated mountain raising, booming AI divine voice, and custom 8-way mountain climbing.</p>
+          </div>
+          <span class="day-link" style="color:var(--muted);">Shipped ✓</span>
+        </div>
+        <div class="day-row">
+          <span class="day-badge">DAY 3</span>
+          <div>
+            <h4>Meet Kael — First Living AI Teammate</h4>
+            <p>Autonomous 3D survivor with memory, distinct voice, proactive campfire relighting, and co-op combat against Forest Stalkers.</p>
+          </div>
+          <span class="day-link" style="color:var(--muted);">Shipped ✓</span>
+        </div>
+        <div class="day-row">
+          <span class="day-badge">DAY 4</span>
+          <div>
+            <h4>Cinematic Boss Arena &amp; Souls-Like Overhaul</h4>
+            <p>10-monolith moonlit arena, 12-foot immovable Rampage boss with 5 attacks &amp; Phase 2 enrage, lightning quickstep, and modern Souls HUD.</p>
+          </div>
+          <span class="day-link" style="color:var(--muted);">Shipped ✓</span>
+        </div>
+        <div class="day-row">
+          <span class="day-badge">DAY 5</span>
+          <div>
+            <h4>Full Live Microphone Voice Control</h4>
+            <p>Zero typing — speak live commands to reshape the sky, raise mountains, or direct Kael mid-battle.</p>
+          </div>
+          <a class="day-link" href="https://helpbnk.com/timeline/bca93f9a-e4ef-4703-9a60-03ce19e1a6b3" target="_blank" rel="noopener">Watch →</a>
+        </div>
+        <div class="day-row">
+          <span class="day-badge upcoming">DAYS 6–7</span>
+          <div>
+            <h4>Talking Boss, Live Quests &amp; 7-Day Grand Finale</h4>
+            <p>Rampage trash-talking back mid-fight, dynamic AI quest tracker, slow-mo victory screen, and the Day 1 vs. Day 7 showcase.</p>
+          </div>
+          <span class="day-link" style="color:var(--gold);">In Progress</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="founder">
+      <div class="founder-box">
+        <div>
+          <span class="sec-tag">Founder &amp; Creator</span>
+          <h2>Built Solo from South Africa</h2>
+          <p>
+            I'm <strong>Jesse Chetty (@JellybeanJCC)</strong>, a 19-year-old Computer Science student coding since age 10. I'm building Aether Engine Studio in public for <strong>HelpBnk's 100 Dreams</strong> — proving that living, unscripted 3D worlds can be built from anywhere.
+          </p>
+          <a class="btn btn-gold" href="https://helpbnk.com/timeline/11b01b8e-067e-4359-901d-98e3fc72d130" target="_blank" rel="noopener">View Official 100 Dreams Pitch →</a>
+        </div>
+        <div class="social-grid">
+          <a class="btn btn-ghost" href="https://www.youtube.com/@JellybeanJCC" target="_blank" rel="noopener">▶ YouTube</a>
+          <a class="btn btn-ghost" href="https://www.tiktok.com/@jellybeanjcc" target="_blank" rel="noopener">♪ TikTok</a>
+          <a class="btn btn-ghost" href="https://github.com/JesseChetty" target="_blank" rel="noopener">⌥ GitHub</a>
+          <a class="btn btn-ghost" href="https://jessechetty-my-portfolio.netlify.app/" target="_blank" rel="noopener">🌊 Portfolio</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      © 2026 Aether Engine Studio · Built by Jesse Chetty (@JellybeanJCC)
+    </div>
+  </footer>
+
+  <script>
+    const c = document.getElementById('snow');
+    const ctx = c.getContext('2d');
+    let w, h, flakes = [];
+    function resize() {
+      w = c.width = window.innerWidth;
+      h = c.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    for (let i = 0; i < 65; i++) {
+      flakes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.8 + 0.6,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: Math.random() * 0.65 + 0.25,
+        a: Math.random() * 0.45 + 0.15
+      });
+    }
+    function tick() {
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.x += f.vx; f.y += f.vy;
+        if (f.y > h) { f.y = -4; f.x = Math.random() * w; }
+        if (f.x > w) f.x = 0;
+        if (f.x < 0) f.x = w;
+        ctx.fillStyle = `rgba(186, 230, 253, ${f.a})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>
